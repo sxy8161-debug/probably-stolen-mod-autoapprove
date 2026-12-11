@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 .DS_Store
 *.modfix.bak*
+mods_known.json
+SaveFile.es3*

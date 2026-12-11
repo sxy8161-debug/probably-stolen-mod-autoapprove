@@ -3,7 +3,8 @@
 """深空当铺（Probably Stolen）模组免审阅自动加载
 
 用法：
-    python patch_mods.py            打补丁（找不到游戏时会告诉你怎么办）
+    python patch_mods.py            打补丁（A+B+C，全部模组一律加载）
+    python patch_mods.py --selective 只打 A+B：不再拦「审阅」，但游戏内的模组开关仍然有效
     python patch_mods.py --check    只检查，不改文件
     python patch_mods.py --revert   还原官方文件
     python patch_mods.py --game "D://SteamLibrary//steamapps//common//Probably Stolen"
@@ -15,9 +16,6 @@ import os
 import sys
 import shutil
 import struct
-
-import struct
-import sys
 
 
 def u16(b, o):
@@ -518,6 +516,7 @@ def main():
         return 0
     check = "--check" in argv or "--dry-run" in argv
     revert = "--revert" in argv or "--restore" in argv
+    selective = "--selective" in argv or "--keep-toggle" in argv
     game = ""
     for flag in ("--game", "-g"):
         if flag in argv:
@@ -568,18 +567,43 @@ def main():
     label = {"patched": "已就位", "orig": "待处理", "broken": "结构异常", "none": "未找到"}
     print("  补丁 A（签名校验不再清空批准）：%s" % (label.get(st_a, st_a)))
     print("  补丁 B（无批准记录也放行）：    %s" % (label.get(st_b, st_b)))
-    print("  补丁 C（模组一律视为已启用）：  %s" % (label.get(st_c, st_c)))
+    if selective:
+        if st_c == "patched":
+            print("  补丁 C（模组一律视为已启用）：已就位 —— 但 --selective 要求它不打")
+        else:
+            print("  补丁 C（模组一律视为已启用）：跳过（选择性模式，保留你的开关）")
+    else:
+        print("  补丁 C（模组一律视为已启用）：  %s" % (label.get(st_c, st_c)))
 
-    if st_a == "patched" and st_b == "patched" and st_c == "patched":
-        print("✓ 补丁都已就位，无需操作。")
-        return 0
-    if st_a != "orig" or st_b != "orig" or st_c != "orig":
-        print("✗ 这个版本的程序结构变了，三处补丁点没能全部找到。")
-        print("  已中止，没有修改任何文件。把这个输出发到 issue，我来适配新版本。")
-        return 1
-    if check:
-        print("✓ 可以打补丁（仅检查模式，未修改文件）。")
-        return 0
+    if selective:
+        if st_c == "patched":
+            print("✗ 当前文件里已经有补丁 C（全开模式），它的存在会让你在列表里关模组无效。")
+            print("  先还原官方文件，再用 --selective 重打：")
+            print("    python patch_mods.py --revert")
+            print("    python patch_mods.py --selective")
+            return 1
+        if st_a == "patched" and st_b == "patched":
+            print("✓ 选择性补丁 A+B 都已就位，无需操作。")
+            return 0
+        if st_a not in ("orig", "patched") or st_b not in ("orig", "patched"):
+            print("✗ 这个版本的程序结构变了，A/B 两处补丁点没能全部找到。")
+            print("  已中止，没有修改任何文件。把这个输出发到 issue，我来适配新版本。")
+            return 1
+        if check:
+            print("✓ 可以打选择性补丁（仅检查模式，未修改文件）。")
+            return 0
+    else:
+        if st_a == "patched" and st_b == "patched" and st_c == "patched":
+            print("✓ 补丁都已就位，无需操作。")
+            return 0
+        if st_a not in ("orig", "patched") or st_b not in ("orig", "patched") \
+                or st_c not in ("orig", "patched"):
+            print("✗ 这个版本的程序结构变了，三处补丁点没能全部找到。")
+            print("  已中止，没有修改任何文件。把这个输出发到 issue，我来适配新版本。")
+            return 1
+        if check:
+            print("✓ 可以打补丁（仅检查模式，未修改文件）。")
+            return 0
 
     if os.path.isfile(bak) and os.path.getsize(bak) != size:
         old = bak + ".old-%d" % os.path.getsize(bak)
@@ -590,16 +614,24 @@ def main():
         shutil.copyfile(dll, bak)
         print("  已备份官方文件：%s" % os.path.basename(bak))
 
-    buf[a] = 0x26
-    buf[a + 1] = 0x00
-    buf[b] = 0x38
-    struct.pack_into("<i", buf, b + 1, t_b - (b + 5))
-    buf[b + 5:b + 9] = b"\x00" * 4
-    buf[c:c + 12] = b"\x17\x2a" + b"\x00" * 10
+    if st_a == "orig":
+        buf[a] = 0x26
+        buf[a + 1] = 0x00
+    if st_b == "orig":
+        buf[b] = 0x38
+        struct.pack_into("<i", buf, b + 1, t_b - (b + 5))
+        buf[b + 5:b + 9] = b"\x00" * 4
+    if not selective and st_c == "orig":
+        buf[c:c + 12] = b"\x17\x2a" + b"\x00" * 10
     open(dll, "wb").write(buf)
 
-    print("✓ 完成。启动游戏后，所有模组（包括新订阅的）都会直接加载，")
-    print("  不需要再点「审阅并启用」，也不用手动加入启用列表。")
+    if selective:
+        print("✓ 完成（选择性模式）。启动游戏后不再要求逐个「审阅并启用」，")
+        print("  但模组列表里的开关仍然有效 —— 你关掉的模组不会加载。")
+        print("  新订阅的模组要进启用列表，跑一次 mods_sync.py（或双击「同步新模组.bat」）。")
+    else:
+        print("✓ 完成。启动游戏后，所有模组（包括新订阅的）都会直接加载，")
+        print("  不需要再点「审阅并启用」，也不用手动加入启用列表。")
     print("  还原：python patch_mods.py --revert")
     return 0
 
