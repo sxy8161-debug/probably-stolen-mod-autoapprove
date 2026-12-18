@@ -93,6 +93,7 @@ single-player game you legitimately own, and don't subscribe to random uploads. 
 | 1.0.1.2 (VERSION 101-Rev2) | 5,381,896 | ✅ |
 | 1.0.1.4 (VERSION 101-Rev4) | 5,408,008 | ✅ |
 | 1.0.1.5 (release) | 5,403,904 | ✅ both modes |
+| 1.0.1.6 (beta, VERSION 101-Rev6) | 5,418,752 | ✅ both modes |
 
 ## License
 
