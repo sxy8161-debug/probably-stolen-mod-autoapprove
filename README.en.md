@@ -95,6 +95,7 @@ single-player game you legitimately own, and don't subscribe to random uploads. 
 | 1.0.1.5 (release) | 5,403,904 | ✅ both modes |
 | 1.0.1.6 (beta, VERSION 101-Rev6) | 5,418,752 | ✅ both modes |
 | 1.0.2.1 (VERSION 102-Rev1) | 5,492,480 | ✅ A+B selective |
+| 1.0.2.2 (VERSION 102-Rev2) | 5,493,504 | ✅ A+B selective |
 
 1.0.2.1 (102-Rev1) adds a "player click consent" gate to the in-game review flow (`ModLoader.RequireClickConsent`: approving a mod that asks for capabilities requires a real left click on the confirm button that frame). It only affects the review / developer-mode flow, not the A+B patch: mods without a trust record are still treated as approved and the in-game toggles keep working.
 
